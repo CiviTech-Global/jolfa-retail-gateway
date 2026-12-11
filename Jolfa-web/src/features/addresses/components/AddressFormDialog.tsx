@@ -174,12 +174,12 @@ export function AddressFormDialog({ open, onOpenChange, address, onSaved }: Addr
                 {(field) => <Input {...field} {...register('district')} />}
               </FormField>
 
-              <FormField label="کد پستی" required error={errors.postalCode?.message} hint="۱۰ رقم">
+              <FormField label="کد پستی" required error={errors.postalCode?.message}>
                 {(field) => (
                   <Input
                     {...field}
                     dir="ltr"
-                    inputMode="numeric"
+                    inputMode="text"
                     autoComplete="postal-code"
                     {...register('postalCode')}
                   />

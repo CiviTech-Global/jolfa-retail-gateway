@@ -37,6 +37,8 @@ export interface ProductListFilters {
   featured?: boolean;
 }
 
+// `compareAtPrice` is deliberately absent here: the pre-discount price is
+// admin-only and must never leak into public storefront responses.
 const publicProductSelect = {
   id: true,
   title: true,
@@ -44,7 +46,6 @@ const publicProductSelect = {
   description: true,
   shortDescription: true,
   price: true,
-  compareAtPrice: true,
   stockQuantity: true,
   weightGrams: true,
   sku: true,
@@ -73,6 +74,11 @@ const publicProductSelect = {
       isPrimary: true,
     },
   },
+} satisfies Prisma.ProductSelect;
+
+const adminProductSelect = {
+  ...publicProductSelect,
+  compareAtPrice: true,
 } satisfies Prisma.ProductSelect;
 
 /**
@@ -196,7 +202,7 @@ export async function listProducts(filters: ProductListFilters) {
       orderBy,
       skip,
       take: limit,
-      select: publicProductSelect,
+      select: adminView ? adminProductSelect : publicProductSelect,
     }),
     prisma.product.count({ where }),
   ]);
@@ -235,10 +241,6 @@ export async function getProductBySlug(slug: string) {
       title: true,
       slug: true,
       price: true,
-      // Without this the same product shows a struck-through price in the
-      // catalogue grid and no discount at all in this strip, because the card
-      // can only render what the summary carries.
-      compareAtPrice: true,
       shortDescription: true,
       images: {
         where: { isPrimary: true },
@@ -249,6 +251,20 @@ export async function getProductBySlug(slug: string) {
   });
 
   return { product, relatedProducts };
+}
+
+/** Admin-only product lookup: includes `compareAtPrice` and hidden products. */
+export async function getAdminProductBySlug(slug: string) {
+  const product = await prisma.product.findUnique({
+    where: { slug },
+    select: adminProductSelect,
+  });
+
+  if (!product) {
+    throw new NotFoundError("Product");
+  }
+
+  return { product };
 }
 
 const productSlugTaken = async (slug: string): Promise<boolean> => {
@@ -290,7 +306,7 @@ export async function createProduct(data: ProductCreateBody) {
         create: images,
       },
     },
-    select: publicProductSelect,
+    select: adminProductSelect,
   });
 
   return { product };
@@ -361,7 +377,7 @@ export async function updateProduct(slug: string, data: ProductUpdateBody) {
   const updated = await prisma.product.update({
     where: { slug },
     data: updateData,
-    select: publicProductSelect,
+    select: adminProductSelect,
   });
 
   return { product: updated };

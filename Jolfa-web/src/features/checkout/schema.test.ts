@@ -56,4 +56,30 @@ describe('checkoutSchemaFor', () => {
     })
     expect(result.success).toBe(true)
   })
+
+  it('accepts an alphanumeric postal code', () => {
+    const result = checkoutSchemaFor(true).safeParse({
+      ...usingSavedAddress,
+      recipientName: 'علی رضایی',
+      phone: '09121234567',
+      province: 'تهران',
+      city: 'تهران',
+      postalCode: 'ABC-1234',
+      addressLine: 'خیابان ولیعصر، کوچه یاس، پلاک ۱',
+    })
+    expect(result.success).toBe(true)
+  })
+
+  it('rejects a postal code longer than 512 characters', () => {
+    const result = checkoutSchemaFor(true).safeParse({
+      ...usingSavedAddress,
+      recipientName: 'علی رضایی',
+      phone: '09121234567',
+      province: 'تهران',
+      city: 'تهران',
+      postalCode: 'A'.repeat(513),
+      addressLine: 'خیابان ولیعصر، کوچه یاس، پلاک ۱',
+    })
+    expect(result.success).toBe(false)
+  })
 })

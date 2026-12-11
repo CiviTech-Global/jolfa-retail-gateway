@@ -97,6 +97,21 @@ describe("the postal code on an order", () => {
     expect(snapshot?.shippingAddress.postalCode).toBe("1665876754");
   });
 
+  it("accepts a text postal code at checkout", async () => {
+    const { user } = await createTestUser();
+    const token = getAuthToken(app, user);
+    const order = await placeOrder(token, "ABC-1234");
+
+    const res = await app.inject({
+      method: "GET",
+      url: `/api/v1/orders/${order.id}`,
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data.order.shippingAddress.postalCode).toBe("ABC-1234");
+  });
+
   it("refuses an order with no postal code", async () => {
     const { user } = await createTestUser();
     const token = getAuthToken(app, user);

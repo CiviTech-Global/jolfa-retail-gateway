@@ -421,12 +421,12 @@ export function CheckoutPage() {
                   )}
                 </FormField>
 
-                <FormField label="کد پستی" required error={errors.postalCode?.message} hint="۱۰ رقم">
+                <FormField label="کد پستی" required error={errors.postalCode?.message}>
                   {(field) => (
                     <Input
                       {...field}
                       dir="ltr"
-                      inputMode="numeric"
+                      inputMode="text"
                       autoComplete="postal-code"
                       {...register('postalCode')}
                     />

@@ -28,7 +28,8 @@ import {
   requiredText,
   requiredUuid,
 } from '@/lib/validation'
-import { createProduct, getCategories, getProductBySlug, updateProduct } from '@/features/catalog/api'
+import { getAdminProductBySlug } from '@/features/admin/api'
+import { createProduct, getCategories, updateProduct } from '@/features/catalog/api'
 import type { CategoryTreeDto, ProductCreateBody, ProductDto } from '@/features/catalog/types'
 
 /** One selectable subcategory, labelled with its parent for disambiguation. */
@@ -205,7 +206,7 @@ export function ProductFormDialog({ open, onOpenChange, slug }: ProductFormDialo
 
   const { data: productData, isLoading } = useQuery({
     queryKey: ['products', slug],
-    queryFn: () => getProductBySlug(slug!),
+    queryFn: () => getAdminProductBySlug(slug!),
     enabled: open && isEdit,
   })
 

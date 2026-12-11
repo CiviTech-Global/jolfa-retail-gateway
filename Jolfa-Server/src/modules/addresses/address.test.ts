@@ -108,29 +108,39 @@ describe("POST /api/v1/addresses", () => {
     await app.close();
   });
 
-  it("rejects a postal code that is not ten digits", async () => {
+  it("accepts alphanumeric and text postal codes", async () => {
     const app = await buildTestApp();
     const { user } = await createTestUser();
     const token = getAuthToken(app, user);
 
-    for (const postalCode of ["123456789", "12345678901", "12345abcde"]) {
+    for (const postalCode of ["123456789", "12345678901", "12345abcde", "SW1A 1AA"]) {
       const res = await createAddress(app, token, { postalCode });
-      expect(res.statusCode).toBe(422);
+      expect(res.statusCode).toBe(201);
+      expect(res.json().data.address.postalCode).toBe(postalCode);
     }
     await app.close();
   });
 
-  // A Persian keyboard types these digits. An ASCII-only check would tell the
-  // customer a correct code is "not ten digits".
+  it("rejects a postal code longer than 512 characters", async () => {
+    const app = await buildTestApp();
+    const { user } = await createTestUser();
+    const token = getAuthToken(app, user);
+
+    const res = await createAddress(app, token, { postalCode: "A".repeat(513) });
+    expect(res.statusCode).toBe(422);
+    expect(res.json().error.details.postalCode[0]).toContain("کد پستی");
+    await app.close();
+  });
+
   it("accepts a postal code typed in Persian digits, and stores it in ASCII", async () => {
     const app = await buildTestApp();
     const { user } = await createTestUser();
     const token = getAuthToken(app, user);
 
-    const res = await createAddress(app, token, { postalCode: "۱۲۳۴۵-۶۷۸۹۰" });
+    const res = await createAddress(app, token, { postalCode: " ۱۲۳۴۵-۶۷۸۹۰ " });
 
     expect(res.statusCode).toBe(201);
-    expect(res.json().data.address.postalCode).toBe("1234567890");
+    expect(res.json().data.address.postalCode).toBe("12345-67890");
     await app.close();
   });
 

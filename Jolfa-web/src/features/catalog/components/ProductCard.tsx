@@ -28,15 +28,6 @@ export function ProductCard({ product }: ProductCardProps) {
   const purchase = usePurchaseState(full)
   const runPurchase = usePurchaseAction()
 
-  // Read from the product itself, not from `full`: both shapes carry it, and
-  // taking it only from the full one hid the discount on every related-product
-  // card while the same product showed it in the catalogue grid.
-  const compareAtPrice = product.compareAtPrice ?? null
-  const hasDiscount = Boolean(compareAtPrice && compareAtPrice > product.price)
-  const discountPercent = hasDiscount
-    ? Math.round((1 - product.price / (compareAtPrice as number)) * 100)
-    : 0
-
   // Without stock data the card can only send the shopper to the full page.
   const state = full ? purchase : ({ kind: 'view', label: 'مشاهده', disabled: false } as const)
 
@@ -54,11 +45,6 @@ export function ProductCard({ product }: ProductCardProps) {
 
   return (
     <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
-      {hasDiscount && (
-        <span className="absolute end-3 top-3 z-10 rounded-full bg-sale px-2.5 py-1 text-xs font-bold text-sale-foreground">
-          ٪{discountPercent}−
-        </span>
-      )}
       {state.kind === 'out-of-stock' && (
         <span className="absolute start-3 top-3 z-10 rounded-full bg-muted px-2.5 py-1 text-xs font-bold text-muted-foreground">
           ناموجود
@@ -86,11 +72,6 @@ export function ProductCard({ product }: ProductCardProps) {
         <div className="mt-auto flex items-end justify-between gap-2 pt-3 sm:pt-4">
           <div className="flex flex-col">
             <span className="font-bold text-primary">{formatPrice(product.price)}</span>
-            {hasDiscount && compareAtPrice && (
-              <span className="text-xs text-muted-foreground line-through">
-                {formatPrice(compareAtPrice)}
-              </span>
-            )}
           </div>
           <Button
             size="sm"

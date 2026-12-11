@@ -87,31 +87,25 @@ export function imageUrl(requiredMessage = "آدرس تصویر الزامی ا�
 }
 
 /**
- * Iranian postal code: required, exactly ten digits.
+ * Postal code: required text up to 512 characters.
  *
- * Persian and Arabic-Indic digits are converted first. A customer on a Persian
- * keyboard types "۱۲۳۴۵۶۷۸۹۰", and an ASCII-only `\d` would reject a perfectly
- * valid code with a message telling them it is not ten digits. The web form
- * already normalises; this has to as well, because the API is also reachable
- * directly and a saved address is re-validated here at checkout.
- *
- * Spaces and hyphens are stripped for the same reason — "12345-67890" is how
- * the code is often written on a bill.
+ * Persian and Arabic-Indic digits are converted to ASCII so a numeric code
+ * typed on a Persian keyboard ("۱۲۳۴۵۶۷۸۹۰") is stored consistently. Text
+ * postal codes (letters, spaces, hyphens) are kept intact after trimming.
  */
 export function postalCodeSchema() {
-  const message = "کد پستی باید دقیقاً ۱۰ رقم باشد";
   return z.preprocess(
     (value) =>
       typeof value === "string"
         ? value
             .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
             .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-            .replace(/[\s-]/g, "")
+            .trim()
         : value,
     z
       .string({ error: "کد پستی الزامی است" })
       .min(1, "کد پستی الزامی است")
-      .regex(/^\d{10}$/, message),
+      .max(512, "کد پستی حداکثر ۵۱۲ کاراکتر است"),
   );
 }
 

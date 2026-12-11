@@ -13,9 +13,6 @@ export function toEnglishDigits(value: string): string {
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
 }
 
-const digits = (value: unknown) =>
-  typeof value === 'string' ? toEnglishDigits(value).trim() : value
-
 /** Iranian mobile: 09xxxxxxxxx, also accepting +98/0098 forms. */
 export const iranMobileSchema = z.preprocess(
   (value) => {
@@ -55,21 +52,15 @@ export const requiredEmailSchema = z
   .email('ایمیل معتبر نیست')
 
 /**
- * Iranian postal code: required, exactly 10 digits.
- *
- * Persian digits, spaces and hyphens are normalised away first, so
- * "۱۲۳۴۵-۶۷۸۹۰" is accepted as 1234567890. The server applies the same rule,
- * which matters because a saved address is re-checked there at checkout.
+ * Postal code: required text up to 512 characters. Persian digits are
+ * normalised to ASCII; letters, spaces and hyphens are preserved.
  */
 export const postalCodeSchema = z.preprocess(
-  (value) => {
-    const normalized = digits(value)
-    return typeof normalized === 'string' ? normalized.replace(/[\s-]/g, '') : normalized
-  },
+  (value) => (typeof value === 'string' ? toEnglishDigits(value).trim() : value),
   z
     .string({ error: 'کد پستی الزامی است' })
     .min(1, 'کد پستی الزامی است')
-    .regex(/^\d{10}$/, 'کد پستی باید دقیقاً ۱۰ رقم باشد'),
+    .max(512, 'کد پستی حداکثر ۵۱۲ کاراکتر است'),
 )
 
 export function requiredText(field: string, max = 200) {

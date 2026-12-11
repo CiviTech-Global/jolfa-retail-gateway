@@ -160,7 +160,7 @@ model Address {
   province      String   @db.VarChar(100)
   city          String   @db.VarChar(100)
   district      String?  @db.VarChar(100)
-  postalCode    String?  @map("postal_code") @db.VarChar(20)
+  postalCode    String?  @map("postal_code") @db.VarChar(512)
   addressLine   String   @map("address_line") @db.Text
   isDefault     Boolean  @default(false) @map("is_default")
   /**

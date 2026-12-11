@@ -63,7 +63,7 @@ export const ADDRESS_FIELD_LABELS: Record<AddressField, string> = {
 export interface AddressProblem {
   field: AddressField
   label: string
-  /** Persian, and always says which field: «کد پستی باید دقیقاً ۱۰ رقم باشد». */
+  /** Persian, and always says which field: «کد پستی الزامی است». */
   message: string
 }
 
