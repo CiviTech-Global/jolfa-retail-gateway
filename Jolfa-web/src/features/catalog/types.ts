@@ -67,8 +67,7 @@ export interface ProductDto {
   description: string | null
   shortDescription: string | null
   price: number
-  /** Admin-only: omitted from public storefront API responses. */
-  compareAtPrice?: number | null
+  compareAtPrice: number | null
   stockQuantity: number
   weightGrams: number | null
   sku: string | null
@@ -173,6 +172,7 @@ export interface RelatedProductDto {
   title: string
   slug: string
   price: number
+  compareAtPrice: number | null
   shortDescription: string | null
   images: ProductImageDto[]
 }

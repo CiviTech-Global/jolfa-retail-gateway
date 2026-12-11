@@ -62,6 +62,7 @@ export function ProductDetailPage() {
   const defaultIndex = primaryIndex >= 0 ? primaryIndex : 0
   const effectiveIndex = selectedImageIndex < images.length ? selectedImageIndex : defaultIndex
   const selectedImage = images[effectiveIndex]
+  const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price
   const guarantee = product.guarantee?.trim() || defaultGuarantee?.trim() || ''
   const primaryImageUrl = images[defaultIndex]?.url
 
@@ -150,6 +151,11 @@ export function ProductDetailPage() {
         <ScrollReveal direction="up" delay={0.1} className="flex flex-col lg:sticky lg:top-24 lg:self-start">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary">{product.category.name}</Badge>
+            {hasDiscount && (
+              <span className="rounded-full bg-sale px-2.5 py-1 text-xs font-bold text-sale-foreground">
+                تخفیف ویژه
+              </span>
+            )}
           </div>
 
           <h1 className="mt-4 text-2xl font-bold text-foreground sm:text-3xl">{product.title}</h1>
@@ -161,6 +167,11 @@ export function ProductDetailPage() {
             <span className="text-2xl font-bold text-primary tabular-nums">
               {formatPrice(product.price)}
             </span>
+            {hasDiscount && product.compareAtPrice && (
+              <span className="text-lg text-muted-foreground line-through">
+                {formatPrice(product.compareAtPrice)}
+              </span>
+            )}
           </div>
 
           <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl border border-border bg-surface p-4 text-sm">

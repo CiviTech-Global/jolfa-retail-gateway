@@ -5,7 +5,7 @@ import { sendSuccess } from "../../shared/reply.js";
 import { asyncHandler } from "../../shared/async-handler.js";
 import { searchAdmin } from "./admin-search.service.js";
 import * as productController from "../products/product.controller.js";
-import { productListQuerySchema, productParamsSchema } from "../products/product.types.js";
+import { productListQuerySchema } from "../products/product.types.js";
 import { bulkAdjustPrices, getLastBulkPriceRun } from "./bulk-price.service.js";
 import { adminSearchQuerySchema, bulkPriceBodySchema } from "./admin-search.types.js";
 import type { AdminSearchQuery, BulkPriceBody } from "./admin-search.types.js";
@@ -52,14 +52,6 @@ export default async function adminSearchRoutes(
     "/products",
     { preHandler: [...adminPreHandler, validateRequest({ query: productListQuerySchema })] },
     productController.listAdminProducts
-  );
-
-  // Admin detail view: unlike the public route, it returns `compareAtPrice`
-  // and can load inactive products for editing.
-  app.get(
-    "/products/:slug",
-    { preHandler: [...adminPreHandler, validateRequest({ params: productParamsSchema })] },
-    productController.getAdminProductBySlug
   );
 
   // Registered before the POST so the two are easy to read together; Fastify

@@ -22,7 +22,7 @@ import {
 } from '@/features/orders/api'
 import { PaymentMethodPicker } from '../components/PaymentMethodPicker'
 import { DiscountCodeField } from '../components/DiscountCodeField'
-import { calculateTax, formatTaxLabel } from '@/features/orders/tax'
+import { calculateTax } from '@/features/orders/tax'
 import { ADDRESSES_QUERY_KEY, getAddresses } from '@/features/addresses/api'
 import {
   addressEditLink,
@@ -579,14 +579,8 @@ export function CheckoutPage() {
                   <span className="shrink-0 text-foreground">{formatPrice(fee.amount)}</span>
                 </div>
               ))}
-              {taxAmount > 0 && (
-                <div className="mt-2 flex justify-between gap-3 text-sm">
-                  <span className="text-muted-foreground">
-                    {formatTaxLabel(tax.label, tax.basisPoints)}
-                  </span>
-                  <span className="shrink-0 text-foreground">{formatPrice(taxAmount)}</span>
-                </div>
-              )}
+              {/* The tax line is admin-only; the final total still includes
+                  it so the customer is charged exactly what is shown here. */}
               <div className="mt-2 flex justify-between text-lg font-bold">
                 <span className="text-foreground">مجموع</span>
                 <span className="text-primary">{formatPrice(finalTotal)}</span>

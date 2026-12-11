@@ -47,7 +47,10 @@ async function placeOrder(
     },
   });
   expect(res.statusCode).toBe(201);
-  return res.json().data.order;
+  // The customer response omits the tax breakdown; read the stored row for
+  // assertions on what was actually charged.
+  const placed = res.json().data.order;
+  return prisma.order.findUniqueOrThrow({ where: { id: placed.id } });
 }
 
 describe("reading a tax rate", () => {
@@ -104,7 +107,7 @@ describe("the default tax settings", () => {
     expect(await getTaxConfig()).toEqual({ enabled: true, label: "عوارض", basisPoints: 1000 });
   });
 
-  it("reach the storefront, which has to show the line before the order exists", async () => {
+  it("reach the storefront, which needs the rate to compute the checkout total", async () => {
     const app = await createTestApp();
     await ensureDefaultSettings();
 
@@ -146,6 +149,61 @@ describe("tax on an order", () => {
     expect(order.taxLabel).toBe(DEFAULT_TAX_LABEL);
     expect(order.taxBasisPoints).toBe(950);
     expect(order.finalAmount).toBe(189_500);
+    await app.close();
+  });
+
+  it("hides the tax breakdown from customer order responses but keeps it for admins", async () => {
+    const app = await createTestApp();
+    await setTax({ enabled: "true", label: DEFAULT_TAX_LABEL, percent: "10" });
+    const { user } = await createTestUser();
+    const token = getAuthToken(app, user);
+    const product = await createTestProduct({ price: 100_000, stockQuantity: 5 });
+
+    const placed = await app.inject({
+      method: "POST",
+      url: "/api/v1/orders",
+      headers: { authorization: `Bearer ${token}` },
+      payload: {
+        items: [{ productId: product.id, quantity: 1 }],
+        shippingAddress: validShippingAddress(),
+        shippingMethod: "POST",
+      },
+    });
+    expect(placed.statusCode).toBe(201);
+    const orderId = placed.json().data.order.id;
+
+    const assertNoTax = (body: Record<string, unknown>) => {
+      expect(body).not.toHaveProperty("taxAmount");
+      expect(body).not.toHaveProperty("taxLabel");
+      expect(body).not.toHaveProperty("taxBasisPoints");
+    };
+
+    assertNoTax(placed.json().data.order);
+    expect(placed.json().data.order.finalAmount).toBe(190_000);
+
+    const detail = await app.inject({
+      method: "GET",
+      url: `/api/v1/orders/${orderId}`,
+      headers: { authorization: `Bearer ${token}` },
+    });
+    assertNoTax(detail.json().data.order);
+
+    const list = await app.inject({
+      method: "GET",
+      url: "/api/v1/orders",
+      headers: { authorization: `Bearer ${token}` },
+    });
+    assertNoTax(list.json().data.orders[0]);
+
+    const { user: admin } = await createTestAdmin();
+    const adminDetail = await app.inject({
+      method: "GET",
+      url: `/api/v1/admin/orders/${orderId}`,
+      headers: { authorization: `Bearer ${getAuthToken(app, admin)}` },
+    });
+    expect(adminDetail.json().data.order.taxAmount).toBe(10_000);
+    expect(adminDetail.json().data.order.taxLabel).toBe(DEFAULT_TAX_LABEL);
+    expect(adminDetail.json().data.order.taxBasisPoints).toBe(1000);
     await app.close();
   });
 

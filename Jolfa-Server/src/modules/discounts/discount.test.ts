@@ -201,8 +201,9 @@ describe("ordering with a code", () => {
     // 200,000 items − 40,000 discount = 160,000; VAT 10% = 16,000.
     expect(order.discountAmount).toBe(40_000);
     expect(order.discountCode).toBe("TWENTY");
-    expect(order.taxAmount).toBe(16_000);
-    expect(order.finalAmount).toBe(160_000 + order.shippingCost + 16_000);
+    const stored = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(stored.taxAmount).toBe(16_000);
+    expect(stored.finalAmount).toBe(160_000 + order.shippingCost + 16_000);
   });
 
   it("fails the order with the reason when the code is not valid", async () => {

@@ -137,13 +137,13 @@ export function AdminOrderDetailPage() {
                 <span className="shrink-0 font-medium text-foreground">{formatPrice(fee.amount)}</span>
               </div>
             ))}
-            {order.taxAmount > 0 && (
+            {(order.taxAmount ?? 0) > 0 && (
               <div className="flex justify-between gap-3 text-sm">
                 <span className="text-muted-foreground">
-                  {formatTaxLabel(order.taxLabel ?? 'مالیات', order.taxBasisPoints)}:
+                  {formatTaxLabel(order.taxLabel ?? 'مالیات', order.taxBasisPoints ?? 0)}:
                 </span>
                 <span className="shrink-0 font-medium text-foreground">
-                  {formatPrice(order.taxAmount)}
+                  {formatPrice(order.taxAmount ?? 0)}
                 </span>
               </div>
             )}

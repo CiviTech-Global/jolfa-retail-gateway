@@ -55,14 +55,15 @@ export function FlashDealsSection({ config }: FlashDealsSectionProps) {
 
   const { data, isLoading } = useQuery({
     queryKey: ['products', 'cms', 'flash-deals', limit],
-    // The public API no longer exposes `compareAtPrice`; `onSale` filters
-    // discounted products in SQL instead of guessing in the browser.
-    queryFn: () => getProducts({ onSale: true, sort: 'createdAt:desc', limit }),
+    queryFn: () => getProducts({ sort: 'createdAt:desc', limit: 50 }),
     // Outside the window the section renders nothing, so skip the request.
     enabled: !notStarted && !finished,
   })
 
-  const products = useMemo(() => data?.products ?? [], [data])
+  const products = useMemo(() => {
+    const all = data?.products ?? []
+    return all.filter((p) => p.compareAtPrice && p.compareAtPrice > p.price).slice(0, limit)
+  }, [data, limit])
 
   // Before the start, after the end, or with nothing discounted: show nothing.
   if (notStarted || finished) return null

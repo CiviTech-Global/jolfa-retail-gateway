@@ -7,6 +7,14 @@ import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from ".
 import { STOCK_NON_NEGATIVE_CONSTRAINT } from "./order.constants.js";
 import { logAudit, buildChangeMetadata } from "../../shared/audit/audit.service.js";
 import { shippingAddressSchema } from "./order.types.js";
+
+/** Tax breakdown is admin-only: customers see only the final total. */
+function withoutTax<T extends { taxAmount: number; taxLabel: string | null; taxBasisPoints: number }>(
+  order: T,
+): Omit<T, "taxAmount" | "taxLabel" | "taxBasisPoints"> {
+  const { taxAmount: _taxAmount, taxLabel: _taxLabel, taxBasisPoints: _taxBasisPoints, ...rest } = order;
+  return rest;
+}
 import { resolveShippingCost } from "./shipping.service.js";
 import { getTaxConfig, orderTaxFor } from "./tax.service.js";
 import { getOrderFeesConfig, orderFeesFor, totalOrderFees } from "./fees.service.js";
@@ -212,7 +220,7 @@ export async function createOrder(userId: string, data: OrderCreateBody) {
   // call, and awaiting it here would add up to 15 seconds to checkout.
   void queueNotification(notifyOrderPlaced(order.id));
 
-  return { order };
+  return { order: withoutTax(order) };
 }
 
 export async function listUserOrders(userId: string, query: OrderListQuery) {
@@ -236,7 +244,7 @@ export async function listUserOrders(userId: string, query: OrderListQuery) {
   ]);
 
   return {
-    orders,
+    orders: orders.map(withoutTax),
     meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
   };
 }
@@ -260,7 +268,7 @@ export async function getOrderById(orderId: string, userId: string, userRole: st
     throw new ForbiddenError("شما دسترسی به این سفارش ندارید");
   }
 
-  return { order };
+  return { order: userRole === "ADMIN" ? order : withoutTax(order) };
 }
 
 export async function listAdminOrders(query: OrderListQuery) {

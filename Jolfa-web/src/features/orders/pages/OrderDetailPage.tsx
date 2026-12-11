@@ -21,7 +21,6 @@ import { Seo } from '@/components/seo/Seo'
 import { ScrollReveal } from '@/components/motion/ScrollReveal'
 import { ApiError } from '@/api/errors'
 import { getOrder, requestPayment } from '../api'
-import { formatTaxLabel } from '../tax'
 import { orderFeeLines } from '../fees'
 import {
   ORDER_STATUS_HELP,
@@ -303,16 +302,6 @@ export function OrderDetailPage() {
                     </span>
                   </div>
                 ))}
-                {order.taxAmount > 0 && (
-                  <div className="flex justify-between gap-3">
-                    <span className="text-muted-foreground">
-                      {formatTaxLabel(order.taxLabel ?? 'مالیات', order.taxBasisPoints)}
-                    </span>
-                    <span className="shrink-0 tabular-nums text-foreground">
-                      {formatPrice(order.taxAmount)}
-                    </span>
-                  </div>
-                )}
                 <div className="flex justify-between border-t border-border pt-3 text-base">
                   <span className="font-medium text-foreground">مبلغ نهایی</span>
                   <span className="font-bold tabular-nums text-primary">

@@ -156,7 +156,7 @@ Organize as `Jolfa-Server/src/modules/<module>/<module>.test.ts` (integration, v
 
 ### 5.2 Component tests (Testing Library + MSW)
 Priority components, one test file each:
-- `ProductCard` — renders primary image with correct `alt`, falls back to `FALLBACK_IMAGE_URL` when no images, shows only the selling price (`compareAtPrice` is admin-only).
+- `ProductCard` — renders primary image with correct `alt`, falls back to `FALLBACK_IMAGE_URL` when no images, shows discount badge only when `compareAtPrice > price`.
 - `ProductFilters` — changing each filter control updates the URL/query state passed to the parent.
 - `LoginForm` / `RegisterForm` — zod validation messages appear for each documented invalid-input case from [02-auth.md](./02-auth.md); valid submit calls the mocked API once with the right payload.
 - `CartPage` line items — quantity stepper respects stock bounds; remove updates the total.

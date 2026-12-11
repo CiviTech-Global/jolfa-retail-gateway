@@ -45,16 +45,6 @@ export const getProductBySlug = asyncHandler(
   },
 );
 
-export const getAdminProductBySlug = asyncHandler(
-  async (
-    req: FastifyRequest<{ Params: ProductParams }>,
-    reply: FastifyReply,
-  ): Promise<void> => {
-    const result = await productService.getAdminProductBySlug(req.params.slug);
-    sendSuccess(reply, result);
-  },
-);
-
 export const createProduct = asyncHandler(
   async (
     req: FastifyRequest<{ Body: ProductCreateBody }>,

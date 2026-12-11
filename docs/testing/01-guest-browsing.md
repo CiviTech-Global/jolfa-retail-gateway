@@ -64,7 +64,7 @@ Precondition: demo data has been seeded (`/admin/demo` → "ایجاد داده�
 - [ ] Every thumbnail and main image has distinct, non-empty `alt` text (inspect element).
 - [ ] Quantity stepper: cannot go below 1; cannot exceed `stockQuantity`; +/- buttons update the displayed quantity.
 - [ ] "افزودن به سبد خرید" (add to cart) shows a toast confirmation and increments the header cart badge.
-- [ ] Only the selling price (`price`) renders — the pre-discount `compareAtPrice` and discount badges are admin-only.
+- [ ] Price and, when `compareAtPrice` is set, a strikethrough compare price + discount badge both render.
 - [ ] Related products grid shows other products (typically same category), each a working link.
 - [ ] `/products/does-not-exist-slug` shows a "product not found" state, not a crash.
 - [ ] A product with `stockQuantity = 0` — confirm the UI communicates out-of-stock (disabled add-to-cart or explicit label) rather than silently allowing an order that will fail at checkout.

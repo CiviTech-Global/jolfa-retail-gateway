@@ -91,7 +91,8 @@ describe("placing an order with fees", () => {
     await setSetting(ORDER_FEES.packaging.keys.enabled, "true");
     await setSetting(ORDER_FEES.packaging.keys.amount, "50000");
 
-    const order = await placeOrder(app, 100_000);
+    const placed = await placeOrder(app, 100_000);
+    const order = await prisma.order.findUniqueOrThrow({ where: { id: placed.id } });
 
     expect(order.taxAmount).toBe(10_000);
     expect(order.finalAmount).toBe(100_000 + SHIPPING_COST_DEFAULTS.POST + 50_000 + 10_000);

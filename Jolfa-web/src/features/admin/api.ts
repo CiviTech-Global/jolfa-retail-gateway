@@ -159,15 +159,6 @@ export function getAdminProducts(
   )
 }
 
-/** Admin product detail: returns `compareAtPrice` and can load hidden products. */
-export function getAdminProductBySlug(
-  slug: string,
-): Promise<{ product: import('@/features/catalog/types').ProductDto }> {
-  return apiRequest<{ product: import('@/features/catalog/types').ProductDto }>(
-    `/admin/products/${encodeURIComponent(slug)}`,
-  )
-}
-
 export function getPaymentMode(): Promise<PaymentModeStatus> {
   return apiRequest<PaymentModeStatus>('/admin/payments/mode')
 }
