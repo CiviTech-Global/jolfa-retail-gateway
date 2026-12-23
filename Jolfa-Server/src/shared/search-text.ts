@@ -1,3 +1,5 @@
+import { Prisma } from "@prisma/client";
+
 /**
  * Query normalisation for Persian search.
  *
@@ -90,6 +92,39 @@ export function containsAnyVariant<TField extends string>(
         [K in TField]: { contains: string; mode: "insensitive" };
       },
   );
+}
+
+/** Half-space: written in some spellings of a word and typed as a space, or not at all, in others. */
+const ZWNJ = "\u200c";
+const INVISIBLE = "\u200b\u200d\u200e\u200f\u2060\ufeff";
+const FOLDED_CHARS: [from: string, to: string][] = [
+  ...Object.entries(CANONICAL),
+  ...[..."۰۱۲۳۴۵۶۷۸۹"].map((digit, index): [string, string] => [digit, String(index)]),
+  ...[..."٠١٢٣٤٥٦٧٨٩"].map((digit, index): [string, string] => [digit, String(index)]),
+  [ZWNJ, " "],
+];
+// translate() drops a character that has no counterpart in the second list.
+const FOLD_FROM = FOLDED_CHARS.map(([from]) => from).join("") + INVISIBLE;
+const FOLD_TO = FOLDED_CHARS.map(([, to]) => to).join("");
+
+/**
+ * SQL for a text expression folded to the spelling `searchWords` produces, so
+ * the stored side and the typed side are compared like for like. Unlike
+ * `searchVariants`, this also finds «آبرسان» stored with its madda.
+ */
+export function foldedSql(expression: Prisma.Sql): Prisma.Sql {
+  return Prisma.sql`lower(translate(${expression}, ${FOLD_FROM}::text, ${FOLD_TO}::text))`;
+}
+
+const MAX_SEARCH_WORDS = 10;
+
+/** The words of a query, folded for comparison with `foldedSql`. */
+export function searchWords(value: string): string[] {
+  return normalizeSearchTerm(value.replaceAll(ZWNJ, " "))
+    .toLowerCase()
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, MAX_SEARCH_WORDS);
 }
 
 /** True when the query is all digits — a phone, an order number, an amount. */

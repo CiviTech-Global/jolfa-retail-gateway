@@ -58,11 +58,12 @@ Source: `docs/testing/01-guest-browsing.md`. See `00-INDEX.md` for ID scheme/lay
 | G-033 | Text search filters by title | Integration | `Jolfa-Server/src/modules/products/product.test.ts` | `GET /products?q= filters by title match` | response only includes products whose title contains query |
 | G-034 | Sort: newest/oldest/price asc/price desc | Integration | `product.test.ts` | `GET /products?sort=price_asc returns ascending price order` (×4 variants) | array is monotonically sorted per variant |
 | G-035 | Min/max price filters narrow results | Integration | `product.test.ts` | `GET /products?minPrice&maxPrice excludes out-of-range products` | boundary-inclusive fixture check |
-| G-036 | Clear filters resets to unfiltered list | Component | `ProductListPage.test.tsx` | `clear filters button resets query state` | after clicking, filter inputs empty and full unfiltered fetch re-triggered |
+| G-036 | Clearing filters waits for Apply | Component | `ProductListPage.test.tsx` (exists) | `does not reload when filters are cleared, only when that is applied` | no request on clear; unfiltered request after Apply |
 | G-037 | Filters persist in URL, survive reload | E2E | `e2e/guest-shopping.spec.ts` | `filtered product URL reproduces same results on reload` | navigate directly to `/products?minPrice=...`, assert same filtered set renders |
 | G-038 | Pagination next/prev correctness, last-page disables next | Component | `ProductListPage.test.tsx` | `pagination controls disable next on last page` | fixture with exactly 2 pages, verify boundary behavior |
 | G-039 | `?categorySlug=` pre-filters | Integration | `product.test.ts` | `GET /products?categorySlug= scopes to category` | only matching-category products returned |
-| G-040 | Mobile: filters collapse into sheet | Component | `ProductListPage.test.tsx` | `renders filter trigger button at mobile viewport` | sheet/drawer trigger present when viewport mocked narrow |
+| G-040 | Filters load nothing until Apply | Component | `ProductListPage.test.tsx` (exists) | `asks the server for nothing until Apply, then once for everything` | zero requests while editing, exactly one after Apply with every filter in it |
+| G-040a | Search, several categories, stock, price limits, stable paging | Integration | `Jolfa-Server/src/modules/products/product-filters.test.ts` (exists) | whole file | each filter alone and all together |
 
 ## 5. Product detail (`/products/:slug`)
 

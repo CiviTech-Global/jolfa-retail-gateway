@@ -9,9 +9,20 @@ import {
   updateSchemaOf,
 } from "../../shared/zod-helpers.js";
 
+const queryFlag = z
+  .union([z.boolean(), z.string()])
+  .transform((value) =>
+    typeof value === "boolean" ? value : ["true", "1", "yes", "on"].includes(value.toLowerCase()),
+  )
+  .optional();
+
+/** Prices are Postgres integers; a larger number would fail inside the query. */
+const queryPrice = z.coerce.number().int().nonnegative().max(2_147_483_647).optional();
+
 export const productListQuerySchema = z.object({
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(100).default(24),
+  /** One slug, or several separated by commas. */
   categorySlug: z.string().optional().or(z.literal("").transform(() => undefined)),
   q: z.string().optional().or(z.literal("").transform(() => undefined)),
   sort: z
@@ -31,21 +42,12 @@ export const productListQuerySchema = z.object({
   /** Products at or below this stock level — the restock worklist. */
   maxStock: z.coerce.number().int().nonnegative().optional(),
   /** Only products currently discounted (compareAtPrice set above price). */
-  onSale: z
-    .union([z.boolean(), z.string()])
-    .transform((value) =>
-      typeof value === "boolean" ? value : ["true", "1", "yes", "on"].includes(value.toLowerCase()),
-    )
-    .optional(),
-  minPrice: z.coerce.number().int().nonnegative().optional(),
-  maxPrice: z.coerce.number().int().nonnegative().optional(),
-  featured: z
-    .union([z.boolean(), z.string()])
-    .transform((value) => {
-      if (typeof value === "boolean") return value;
-      return ["true", "1", "yes", "on"].includes(value.toLowerCase());
-    })
-    .optional(),
+  onSale: queryFlag,
+  /** Only products that can be bought right now. */
+  inStock: queryFlag,
+  minPrice: queryPrice,
+  maxPrice: queryPrice,
+  featured: queryFlag,
 });
 
 export const productImageSchema = z.object({
