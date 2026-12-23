@@ -180,6 +180,7 @@ export interface RelatedProductDto {
 export interface ProductFilters {
   page?: number
   limit?: number
+  /** One slug, or several separated by commas. */
   categorySlug?: string
   q?: string
   sort?:
@@ -199,4 +200,5 @@ export interface ProductFilters {
   /** Products at or below this stock level — the restock worklist. */
   maxStock?: number
   onSale?: boolean
+  inStock?: boolean
 }

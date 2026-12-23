@@ -49,14 +49,19 @@ Precondition: demo data has been seeded (`/admin/demo` → "ایجاد داده�
 ## 4. Product listing (`/products`)
 
 - [ ] Full product grid loads with pagination controls.
-- [ ] Text search field filters results (matches title).
+- [ ] The filter bar sits above the list, full width: search, category, price, in stock, discounted, sort, «اعمال فیلترها».
+- [ ] Changing any filter, removing a chip or pressing «پاک کردن همه» sends **no** `/products` request (check the Network tab). «اعمال فیلترها» or Enter sends exactly one.
+- [ ] Text search needs every word, in any order, and ignores Persian/Latin digits, ي/ی, ك/ک, آ/ا and half-spaces («نرم کننده» finds «نرم‌کننده»).
+- [ ] Category menu: several can be ticked; ticking a main category covers all its subcategories; empty ones are not listed.
+- [ ] «فقط موجود» leaves out every product marked «ناموجود»; «تخفیف‌دار» leaves only discounted ones.
 - [ ] Sort dropdown: "جدیدترین"/newest, oldest, price ascending, price descending — verify order actually changes (e.g. price asc shows cheapest first).
-- [ ] Min price / max price filters narrow results correctly (test a range that excludes some seeded products).
-- [ ] "پاک کردن فیلترها" (clear filters) resets to the unfiltered list.
+- [ ] Min price / max price filters narrow results correctly (test a range that excludes some seeded products). Persian digits work; «از» above «تا» shows an error and cannot be applied.
+- [ ] «پاک کردن همه» followed by «اعمال فیلترها» returns to the unfiltered list.
+- [ ] The browser's back button returns to the previous filters, and the «محصولات» menu link clears them.
 - [ ] Filters persist in the URL query string (reload the page with a filtered URL — same results reappear).
 - [ ] Pagination: next/prev buttons work; page indicator is accurate; last page disables "next".
 - [ ] Navigating to `/products?categorySlug=demo-chai` pre-filters by that category (used by category-page "view all" links, if present).
-- [ ] Mobile: filter sidebar collapses into a sheet/drawer.
+- [ ] Mobile: the bar becomes a two-column grid above the list, with no sideways scrolling, and both menus fit the screen.
 
 ## 5. Product detail (`/products/:slug`)
 

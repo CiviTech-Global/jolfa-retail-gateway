@@ -56,6 +56,7 @@ export function getProducts(filters: ProductFilters = {}): Promise<ProductListRe
   if (filters.isActive) params.set('isActive', filters.isActive)
   if (filters.maxStock !== undefined) params.set('maxStock', String(filters.maxStock))
   if (filters.onSale) params.set('onSale', 'true')
+  if (filters.inStock) params.set('inStock', 'true')
   const query = params.toString()
   return apiRequest<ProductListResponse>(`/products${query ? `?${query}` : ''}`)
 }

@@ -3,6 +3,7 @@ import { AppError, ConflictError, NotFoundError } from "../../shared/app-error.j
 import { Prisma } from "@prisma/client";
 import { logAudit, buildChangeMetadata } from "../../shared/audit/audit.service.js";
 import { uniqueSlug } from "../../shared/slugify.js";
+import { foldedSql, searchWords } from "../../shared/search-text.js";
 import type { ProductCreateBody, ProductUpdateBody } from "./product.types.js";
 
 export interface ProductListFilters {
@@ -22,6 +23,7 @@ export interface ProductListFilters {
   adminView?: boolean;
   maxStock?: number;
   onSale?: boolean;
+  inStock?: boolean;
   q?: string;
   sort:
     | "price:asc"
@@ -107,17 +109,49 @@ async function assertCategoryAcceptsProducts(categoryId: string): Promise<void> 
   }
 }
 
+/** Every group and subcategory of the catalogue fits; an endless list does not. */
+const MAX_CATEGORY_SLUGS = 100;
+
+/**
+ * Products matching a shopper's search, or `undefined` when nothing was typed.
+ *
+ * Every word has to appear in the title or short description, in any order:
+ * «اسپری مردانه» finds «اسپری ضد تعریق مردانه». The long description only
+ * matches the whole phrase, because scattered words there say little about what
+ * the product is.
+ *
+ * Raw SQL because the stored text needs the same folding as the query, which
+ * Prisma's `contains` cannot do.
+ */
+async function findIdsMatching(q: string): Promise<string[] | undefined> {
+  const words = searchWords(q);
+  if (words.length === 0) return undefined;
+
+  const names = foldedSql(Prisma.sql`title || ' ' || coalesce(short_description, '')`);
+  const description = foldedSql(Prisma.sql`coalesce(description, '')`);
+  const everyWord = Prisma.join(
+    words.map((word) => Prisma.sql`strpos(${names}, ${word}) > 0`),
+    " AND ",
+  );
+
+  const rows = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT id FROM products
+    WHERE (${everyWord}) OR strpos(${description}, ${words.join(" ")}) > 0`;
+  return rows.map((row) => row.id);
+}
+
 export async function listProducts(filters: ProductListFilters) {
   const { page, limit, categorySlug, q, sort, minPrice, maxPrice, featured } = filters;
-  const { isActive, maxStock, onSale, adminView } = filters;
+  const { isActive, maxStock, onSale, inStock, adminView } = filters;
   const skip = (page - 1) * limit;
 
   const where: Prisma.ProductWhereInput = {
     isActive: true,
   };
 
-  if (categorySlug) {
-    // The slug may name either level, and the two mean different things:
+  const categorySlugs = (categorySlug ?? "").split(",").filter(Boolean).slice(0, MAX_CATEGORY_SLUGS);
+  if (categorySlugs.length > 0) {
+    // Each slug may name either level, and the two mean different things:
     //
     //   subcategory  -> the products filed directly under it
     //   category     -> everything under all of its subcategories
@@ -133,17 +167,15 @@ export async function listProducts(filters: ProductListFilters) {
     // one level of `parent` sufficient.
     where.category = {
       isActive: true,
-      OR: [{ slug: categorySlug }, { parent: { slug: categorySlug, isActive: true } }],
+      OR: [
+        { slug: { in: categorySlugs } },
+        { parent: { slug: { in: categorySlugs }, isActive: true } },
+      ],
     };
   }
 
-  if (q) {
-    where.OR = [
-      { title: { contains: q, mode: "insensitive" } },
-      { shortDescription: { contains: q, mode: "insensitive" } },
-      { description: { contains: q, mode: "insensitive" } },
-    ];
-  }
+  const matchingIds = q ? await findIdsMatching(q) : undefined;
+  if (matchingIds) where.id = { in: matchingIds };
 
   if (minPrice !== undefined || maxPrice !== undefined) {
     where.price = {};
@@ -166,8 +198,8 @@ export async function listProducts(filters: ProductListFilters) {
     where.isActive = isActive === "true";
   }
 
-  if (maxStock !== undefined) {
-    where.stockQuantity = { lte: maxStock };
+  if (maxStock !== undefined || inStock) {
+    where.stockQuantity = { lte: maxStock, gt: inStock ? 0 : undefined };
   }
 
   if (onSale) {
@@ -193,7 +225,9 @@ export async function listProducts(filters: ProductListFilters) {
   const [products, total] = await Promise.all([
     prisma.product.findMany({
       where,
-      orderBy,
+      // Many products share a price. Without a tie-breaker Postgres may order
+      // them differently for each page, repeating some and skipping others.
+      orderBy: [orderBy, { id: "asc" }],
       skip,
       take: limit,
       select: publicProductSelect,

@@ -1,119 +1,158 @@
-import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router'
-import { SlidersHorizontal } from 'lucide-react'
-import { ProductFilters } from '../components/ProductFilters'
+import { useRef } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Link, useSearchParams } from 'react-router'
+import { Button } from '@/components/ui/Button'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { cn, formatNumber } from '@/lib/utils'
+import { ProductFilterBar } from '../components/ProductFilterBar'
 import { ProductGrid } from '../components/ProductGrid'
 import { getProducts } from '../api'
-import { Button } from '@/components/ui/Button'
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/Sheet'
-import type { ProductFilters as ProductFiltersType } from '../types'
+import {
+  hasFilters,
+  parseFilters,
+  parsePage,
+  toApiFilters,
+  toSearchParams,
+  type ListFilters,
+} from '../filters'
+import type { ProductListMeta } from '../types'
 
-const DEFAULT_LIMIT = 24
+const PAGE_SIZE = 24
 
 export function ProductListPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const [filtersOpen, setFiltersOpen] = useState(false)
+  const listRef = useRef<HTMLElement>(null)
+  const filters = parseFilters(searchParams)
+  const page = parsePage(searchParams)
 
-  const [filters, setFilters] = useState<ProductFiltersType>(() => ({
-    page: Number(searchParams.get('page')) || 1,
-    limit: DEFAULT_LIMIT,
-    categorySlug: searchParams.get('categorySlug') ?? undefined,
-    q: searchParams.get('q') ?? undefined,
-    sort: (searchParams.get('sort') as ProductFiltersType['sort']) ?? 'createdAt:desc',
-    minPrice: searchParams.get('minPrice') ? Number(searchParams.get('minPrice')) : undefined,
-    maxPrice: searchParams.get('maxPrice') ? Number(searchParams.get('maxPrice')) : undefined,
-  }))
-
-  const { data, isLoading } = useQuery({
-    queryKey: ['products', filters],
-    queryFn: () => getProducts({ ...filters, limit: DEFAULT_LIMIT }),
+  const { data, isError, isPlaceholderData, isFetching, refetch } = useQuery({
+    queryKey: ['products', 'list', toSearchParams(filters, page).toString()],
+    queryFn: () => getProducts(toApiFilters(filters, page, PAGE_SIZE)),
+    placeholderData: keepPreviousData,
+    // Matches the API's own cache time: going back to a list seen a moment ago
+    // does not ask the server again.
+    staleTime: 60_000,
   })
 
-  function handleFiltersChange(nextFilters: ProductFiltersType) {
-    setFilters(nextFilters)
-
-    const params = new URLSearchParams()
-    if (nextFilters.page && nextFilters.page > 1) params.set('page', String(nextFilters.page))
-    if (nextFilters.categorySlug) params.set('categorySlug', nextFilters.categorySlug)
-    if (nextFilters.q) params.set('q', nextFilters.q)
-    if (nextFilters.sort && nextFilters.sort !== 'createdAt:desc') params.set('sort', nextFilters.sort)
-    if (nextFilters.minPrice !== undefined) params.set('minPrice', String(nextFilters.minPrice))
-    if (nextFilters.maxPrice !== undefined) params.set('maxPrice', String(nextFilters.maxPrice))
-    setSearchParams(params, { replace: true })
+  function goToPage(next: number) {
+    setSearchParams(toSearchParams(filters, next))
+    listRef.current?.scrollIntoView({ block: 'start' })
   }
-
-  const meta = data?.meta
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 md:py-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-foreground md:text-2xl">محصولات</h1>
-        <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
-          <SheetTrigger asChild>
-            <Button variant="outline" size="sm" className="gap-2 lg:hidden">
-              <SlidersHorizontal className="h-4 w-4" />
-              فیلترها
+      <h1 className="mb-4 text-xl font-bold text-foreground md:text-2xl">محصولات</h1>
+
+      <ProductFilterBar
+        applied={filters}
+        onApply={(next) => setSearchParams(toSearchParams(next))}
+      />
+
+      <section
+        ref={listRef}
+        aria-label="فهرست محصولات"
+        aria-busy={isFetching}
+        className="mt-5 scroll-mt-20"
+      >
+        {data ? (
+          <>
+            <p role="status" className="mb-4 text-sm text-muted-foreground">
+              {resultSummary(data.meta, data.products.length)}
+            </p>
+            {data.products.length > 0 ? (
+              <div className={cn('transition-opacity', isPlaceholderData && 'opacity-50')}>
+                <ProductGrid products={data.products} />
+              </div>
+            ) : (
+              <EmptyList filters={filters} total={data.meta.total} />
+            )}
+            <Pagination meta={data.meta} disabled={isPlaceholderData} onChange={goToPage} />
+          </>
+        ) : isError ? (
+          <div className="rounded-2xl border border-border bg-surface p-12 text-center">
+            <p className="text-muted-foreground">فهرست محصولات بارگذاری نشد.</p>
+            <Button variant="outline" size="sm" className="mt-4" onClick={() => void refetch()}>
+              تلاش دوباره
             </Button>
-          </SheetTrigger>
-          <SheetContent side="right" className="overflow-y-auto">
-            <SheetHeader>
-              <SheetTitle>فیلترها</SheetTitle>
-            </SheetHeader>
-            <div className="p-6 pt-2">
-              <ProductFilters
-                filters={filters}
-                onChange={(next) => {
-                  handleFiltersChange(next)
-                  setFiltersOpen(false)
-                }}
-              />
-            </div>
-          </SheetContent>
-        </Sheet>
-      </div>
-
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-4">
-        <aside className="hidden lg:col-span-1 lg:block">
-          <div className="sticky top-20">
-            <ProductFilters filters={filters} onChange={handleFiltersChange} />
           </div>
-        </aside>
-
-        <div className="lg:col-span-3">
-          {isLoading ? (
-            <p className="text-muted-foreground">در حال بارگذاری ...</p>
-          ) : (
-            <>
-              <ProductGrid products={data?.products ?? []} />
-
-              {meta && meta.totalPages > 1 && (
-                <div className="mt-8 flex items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    disabled={meta.page <= 1}
-                    onClick={() => handleFiltersChange({ ...filters, page: meta.page - 1 })}
-                    className="inline-flex h-10 items-center rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground disabled:opacity-50"
-                  >
-                    قبلی
-                  </button>
-                  <span className="text-sm text-foreground">
-                    صفحه {meta.page} از {meta.totalPages}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={meta.page >= meta.totalPages}
-                    onClick={() => handleFiltersChange({ ...filters, page: meta.page + 1 })}
-                    className="inline-flex h-10 items-center rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground disabled:opacity-50"
-                  >
-                    بعدی
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </div>
+        ) : (
+          <div
+            aria-label="در حال بارگذاری"
+            className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5"
+          >
+            {Array.from({ length: 8 }, (_, index) => (
+              <Skeleton key={index} className="aspect-[3/4]" />
+            ))}
+          </div>
+        )}
+      </section>
     </div>
+  )
+}
+
+function resultSummary({ total, page, limit }: ProductListMeta, shown: number): string {
+  if (shown === 0) return `${formatNumber(total)} محصول`
+  const first = (page - 1) * limit + 1
+  return `${formatNumber(total)} محصول، نمایش ${formatNumber(first)} تا ${formatNumber(first + shown - 1)}`
+}
+
+function EmptyList({ filters, total }: { filters: ListFilters; total: number }) {
+  // Products match, but the URL asks for a page past the last one.
+  const isPastTheEnd = total > 0
+  const message = isPastTheEnd
+    ? 'این صفحه محصولی ندارد.'
+    : hasFilters(filters)
+      ? 'محصولی با این فیلترها پیدا نشد.'
+      : 'هیچ محصولی یافت نشد.'
+
+  return (
+    <div className="rounded-2xl border border-border bg-surface p-12 text-center">
+      <p className="text-muted-foreground">{message}</p>
+      {(isPastTheEnd || hasFilters(filters)) && (
+        <Link
+          to={isPastTheEnd ? `/products?${toSearchParams(filters)}` : '/products'}
+          className="mt-4 inline-block text-sm font-medium text-primary hover:underline"
+        >
+          {isPastTheEnd ? 'رفتن به صفحه اول' : 'مشاهده همه محصولات'}
+        </Link>
+      )}
+    </div>
+  )
+}
+
+function Pagination({
+  meta,
+  disabled,
+  onChange,
+}: {
+  meta: ProductListMeta
+  disabled: boolean
+  onChange: (page: number) => void
+}) {
+  if (meta.totalPages <= 1) return null
+
+  return (
+    <nav aria-label="صفحه‌بندی" className="mt-8 flex items-center justify-center gap-3">
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={disabled || meta.page <= 1}
+        // A page past the end comes back to the last real one.
+        onClick={() => onChange(Math.min(meta.page - 1, meta.totalPages))}
+      >
+        قبلی
+      </Button>
+      <span className="text-sm text-foreground">
+        صفحه {formatNumber(meta.page)} از {formatNumber(meta.totalPages)}
+      </span>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={disabled || meta.page >= meta.totalPages}
+        onClick={() => onChange(meta.page + 1)}
+      >
+        بعدی
+      </Button>
+    </nav>
   )
 }
