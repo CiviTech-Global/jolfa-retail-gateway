@@ -342,6 +342,11 @@ export async function listAdminOrders(query: OrderListQuery) {
   };
 }
 
+const ORDER_STATUS_INCLUDE = {
+  items: { select: { productTitle: true, quantity: true } },
+  user: { select: { phone: true } },
+} as const;
+
 export async function updateOrderStatus(
   orderId: string,
   data: OrderStatusUpdateBody,
@@ -357,16 +362,35 @@ export async function updateOrderStatus(
 
   const previousStatus = order.status;
 
+  // Cancelling is more than a status: it returns the stock, records the refund
+  // and stops the customer's instalments at TorobPay. Writing the word alone
+  // did none of that, and left an order the cancel button then refused.
+  if (data.status === "CANCELLED" && previousStatus !== "CANCELLED") {
+    await cancelOrder(orderId, data.note, actorId);
+    return {
+      order: await prisma.order.findUniqueOrThrow({ where: { id: orderId }, include: ORDER_STATUS_INCLUDE }),
+    };
+  }
+
+  // The stock is back on the shelf and the money returned, so there is nothing
+  // left to send. An order cancelled by the old status-only path still has its
+  // payment PENDING or COMPLETED: that one may be reopened, which is how an
+  // admin gets to cancel it properly.
+  if (
+    previousStatus === "CANCELLED" &&
+    data.status !== "CANCELLED" &&
+    (order.paymentStatus === "REFUNDED" || order.paymentStatus === "FAILED")
+  ) {
+    throw new BadRequestError("سفارش لغو شده را نمی‌توان دوباره فعال کرد");
+  }
+
   const updated = await prisma.order.update({
     where: { id: orderId },
     data: {
       status: data.status,
       notes: data.note ? `${order.notes ?? ""}\n[${new Date().toISOString()}] ${data.note}`.trim() : order.notes,
     },
-    include: {
-      items: { select: { productTitle: true, quantity: true } },
-      user: { select: { phone: true } },
-    },
+    include: ORDER_STATUS_INCLUDE,
   });
 
   await prisma.orderStatusHistory.create({

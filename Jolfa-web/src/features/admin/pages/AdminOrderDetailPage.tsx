@@ -258,9 +258,12 @@ export function AdminOrderDetailPage() {
                 <SelectValue placeholder="وضعیت جدید" />
               </SelectTrigger>
               <SelectContent>
-                {Object.entries(statusLabels).map(([value, label]) => (
-                  <SelectItem key={value} value={value}>{label}</SelectItem>
-                ))}
+                {/* Cancelling refunds the customer, so it has its own button, which asks first. */}
+                {Object.entries(statusLabels)
+                  .filter(([value]) => value !== 'CANCELLED')
+                  .map(([value, label]) => (
+                    <SelectItem key={value} value={value}>{label}</SelectItem>
+                  ))}
               </SelectContent>
             </Select>
             <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="یادداشت (اختیاری)" />

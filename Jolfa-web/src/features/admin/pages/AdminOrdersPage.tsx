@@ -11,8 +11,9 @@ import { Input } from '@/components/ui/Input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
+import { useConfirmDialog } from '@/hooks/useConfirmDialog'
 import { ScrollReveal } from '@/components/motion/ScrollReveal'
-import { getAdminOrders, updateOrderStatus } from '@/features/admin/api'
+import { cancelOrder, getAdminOrders, updateOrderStatus } from '@/features/admin/api'
 import type { OrderDto } from '@/features/orders/types'
 
 const statusLabels: Record<string, string> = {
@@ -103,11 +104,29 @@ export function AdminOrdersPage() {
   })
 
   const mutation = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: string }) => updateOrderStatus(id, status),
+    mutationFn: ({ id, status }: { id: string; status: string }): Promise<unknown> =>
+      status === 'CANCELLED'
+        ? cancelOrder(id, 'لغو توسط ادمین')
+        : updateOrderStatus(id, status),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] })
     },
   })
+  const { confirm, Dialog } = useConfirmDialog()
+
+  async function changeStatus(order: OrderDto, next: string) {
+    if (next === 'CANCELLED') {
+      const ok = await confirm({
+        title: 'لغو سفارش',
+        description: `آیا مطمئنید که می‌خواهید سفارش ${order.orderNumber} را لغو کنید؟`,
+        confirmText: 'لغو سفارش',
+        cancelText: 'انصراف',
+        variant: 'danger',
+      })
+      if (!ok) return
+    }
+    mutation.mutate({ id: order.id, status: next })
+  }
 
   return (
     <ScrollReveal className="space-y-6">
@@ -271,7 +290,7 @@ export function AdminOrdersPage() {
                         size="sm"
                         variant={actionVariants[status] ?? 'outline'}
                         loading={mutation.isPending}
-                        onClick={() => mutation.mutate({ id: order.id, status })}
+                        onClick={() => void changeStatus(order, status)}
                       >
                         {statusLabels[status]}
                       </Button>
@@ -283,6 +302,7 @@ export function AdminOrdersPage() {
           />
         </CardContent>
       </Card>
+      <Dialog />
     </ScrollReveal>
   )
 }
