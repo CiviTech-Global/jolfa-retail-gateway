@@ -47,7 +47,7 @@ async function placeOrder(
     },
   });
   expect(res.statusCode).toBe(201);
-  // The customer response omits the tax breakdown; read the stored row for
+  // The customer response omits the tax rate; read the stored row for
   // assertions on what was actually charged.
   const placed = res.json().data.order;
   return prisma.order.findUniqueOrThrow({ where: { id: placed.id } });
@@ -152,7 +152,7 @@ describe("tax on an order", () => {
     await app.close();
   });
 
-  it("hides the tax breakdown from customer order responses but keeps it for admins", async () => {
+  it("shows customers the tax name and amount but not its rate, which admins still see", async () => {
     const app = await createTestApp();
     await setTax({ enabled: "true", label: DEFAULT_TAX_LABEL, percent: "10" });
     const { user } = await createTestUser();
@@ -172,13 +172,13 @@ describe("tax on an order", () => {
     expect(placed.statusCode).toBe(201);
     const orderId = placed.json().data.order.id;
 
-    const assertNoTax = (body: Record<string, unknown>) => {
-      expect(body).not.toHaveProperty("taxAmount");
-      expect(body).not.toHaveProperty("taxLabel");
+    const assertTaxWithoutRate = (body: Record<string, unknown>) => {
+      expect(body.taxAmount).toBe(10_000);
+      expect(body.taxLabel).toBe(DEFAULT_TAX_LABEL);
       expect(body).not.toHaveProperty("taxBasisPoints");
     };
 
-    assertNoTax(placed.json().data.order);
+    assertTaxWithoutRate(placed.json().data.order);
     expect(placed.json().data.order.finalAmount).toBe(190_000);
 
     const detail = await app.inject({
@@ -186,14 +186,14 @@ describe("tax on an order", () => {
       url: `/api/v1/orders/${orderId}`,
       headers: { authorization: `Bearer ${token}` },
     });
-    assertNoTax(detail.json().data.order);
+    assertTaxWithoutRate(detail.json().data.order);
 
     const list = await app.inject({
       method: "GET",
       url: "/api/v1/orders",
       headers: { authorization: `Bearer ${token}` },
     });
-    assertNoTax(list.json().data.orders[0]);
+    assertTaxWithoutRate(list.json().data.orders[0]);
 
     const { user: admin } = await createTestAdmin();
     const adminDetail = await app.inject({

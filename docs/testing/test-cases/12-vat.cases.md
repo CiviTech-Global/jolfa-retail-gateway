@@ -19,4 +19,5 @@ Every case runs through the real routes against Postgres in
 | VAT-009 | Custom name, zero rate | Integration | `uses the name the owner chose`, `treats a rate of zero as no tax` | label kept; zero leaves no trace |
 | VAT-010 | Placed orders are fixed | Integration | `leaves a placed order alone when the owner changes the rate` | amount, label, rate, total unchanged |
 | VAT-011 | Saving | Integration | `stores a typed Persian rate in its plain form`, `refuses a rate it cannot read, and keeps the old one`, `brings the default name back when the field is cleared`, `refuses a name too long to keep on an order` | 400 `INVALID_SETTING_VALUE`; canonical value stored |
+| VAT-014 | Rate hidden from customers | Integration + UI | `shows customers the tax name and amount but not its rate, which admins still see`; `Jolfa-web/src/features/orders/customer-tax-line.test.tsx` | name and amount at checkout and on the order, no percentage; `taxBasisPoints` absent from customer responses |
 | VAT-012 | Live check after switching on | Manual | — | Checkout line, gateway page and order all agree; switching off again leaves that order as it was |

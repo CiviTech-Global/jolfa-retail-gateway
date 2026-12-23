@@ -579,8 +579,13 @@ export function CheckoutPage() {
                   <span className="shrink-0 text-foreground">{formatPrice(fee.amount)}</span>
                 </div>
               ))}
-              {/* The tax line is admin-only; the final total still includes
-                  it so the customer is charged exactly what is shown here. */}
+              {/* Name and amount only: the shop does not show customers the rate. */}
+              {taxAmount > 0 && (
+                <div className="mt-2 flex justify-between gap-3 text-sm">
+                  <span className="text-muted-foreground">{tax.label}</span>
+                  <span className="shrink-0 text-foreground">{formatPrice(taxAmount)}</span>
+                </div>
+              )}
               <div className="mt-2 flex justify-between text-lg font-bold">
                 <span className="text-foreground">مجموع</span>
                 <span className="text-primary">{formatPrice(finalTotal)}</span>
