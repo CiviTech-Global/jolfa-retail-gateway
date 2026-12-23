@@ -24,6 +24,9 @@ Source: `docs/testing/06-admin-orders-payments.md`. See `00-INDEX.md` for ID sch
 | OP-011 | Cancelling PENDING/PROCESSING restores stock | Integration | `order.admin.test.ts` | `POST /admin/orders/:id/cancel restores product stockQuantity for each line item` | before/after stock diff matches ordered quantities |
 | OP-012 | Cancelling a COMPLETED-payment order sets REFUNDED + creates REFUND transaction | Integration | `order.admin.test.ts` | `cancelling an order with a completed payment sets paymentStatus REFUNDED and creates a REFUND transaction` | DB assertions on Order + Transaction |
 | OP-013 | Cancel blocked for already-CANCELLED/DELIVERED | Integration | `order.admin.test.ts` | `POST /admin/orders/:id/cancel rejects an already-terminal order` (×2) | 400/409, no state change |
+| OP-020 | Cancelling through the status endpoint is a real cancellation | Integration | `order.admin.test.ts`; `Jolfa-Server/src/modules/payments/torobpay.test.ts` | `returns the stock of an unpaid order`, `records the refund of a paid order`, `tells TorobPay too when the admin cancels by changing the status` | stock back once; REFUNDED + REFUND transaction; TorobPay reverted |
+| OP-021 | A fully cancelled order cannot be reopened | Integration | `order.admin.test.ts` | `is refused once the stock and money have gone back` | 400; an order the old path half cancelled may still be reopened |
+| OP-022 | Cancelling from the list asks first | Component | `Jolfa-web/src/features/admin/pages/AdminOrdersPage.test.tsx` | `asks first, then cancels for real rather than only changing the status` | cancel endpoint called, status endpoint not |
 | OP-014 | Transactions table on detail page matches order | Component | `AdminOrderDetailPage.test.tsx` | `renders all transactions tied to the order with matching amounts` | — |
 
 ## 3. Refund flow

@@ -577,6 +577,22 @@ describe("cancelling a TorobPay order (scenario 7)", () => {
     expect(order.paymentStatus).toBe("COMPLETED");
   });
 
+  it("tells TorobPay too when the admin cancels by changing the status", async () => {
+    const { stub, f, adminToken } = await paidOrder();
+
+    const res = await f.app.inject({
+      method: "PATCH",
+      url: `/api/v1/admin/orders/${f.orderId}/status`,
+      headers: { authorization: `Bearer ${adminToken}` },
+      payload: { status: "CANCELLED" },
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(stub.paths()).toContain("payment/v1/revert");
+    const order = await prisma.order.findUniqueOrThrow({ where: { id: f.orderId } });
+    expect(order.paymentStatus).toBe("REFUNDED");
+  });
+
   it("returns the money, rather than reviving the order, when it was cancelled mid-payment", async () => {
     const stub = stubTorobPay({ status: "VERIFY" });
     await enableTorobPay();

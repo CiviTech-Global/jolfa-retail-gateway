@@ -173,7 +173,8 @@ The shop owner sets it at `/admin/settings`, under «مالیات»: on or off, 
       the fix keep the tax they were charged.
 - [x] The amount, name and rate are copied onto the order, so changing the
       settings leaves placed orders as they were.
-- [x] Shown at checkout and on both order screens, only when there is tax.
+- [x] Shown at checkout and on both order screens, only when there is tax. Customers
+      see its name and amount but not its percentage; the admin order screen shows both.
 - [x] Ships switched off, and a deploy never changes the setting: nobody's total
       moves until the owner turns it on.
 - [x] A rate the server cannot read is refused when saved. Clearing the name

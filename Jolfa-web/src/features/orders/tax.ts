@@ -18,7 +18,7 @@ export function parseTaxBasisPoints(raw: string | undefined): number | null {
   return Math.round(percent * 100)
 }
 
-/** The bill's line: «مالیات بر ارزش افزوده (۹٫۵٪)». */
+/** The admin's line, with the rate: «مالیات بر ارزش افزوده (۹٫۵٪)». Customers see the name alone. */
 export function formatTaxLabel(label: string, basisPoints: number): string {
   return `${label} (${formatNumber(basisPoints / 100)}٪)`
 }

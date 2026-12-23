@@ -302,6 +302,15 @@ export function OrderDetailPage() {
                     </span>
                   </div>
                 ))}
+                {/* Name and amount only: the shop does not show customers the rate. */}
+                {order.taxAmount > 0 && (
+                  <div className="flex justify-between gap-3">
+                    <span className="text-muted-foreground">{order.taxLabel ?? 'مالیات'}</span>
+                    <span className="shrink-0 tabular-nums text-foreground">
+                      {formatPrice(order.taxAmount)}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between border-t border-border pt-3 text-base">
                   <span className="font-medium text-foreground">مبلغ نهایی</span>
                   <span className="font-bold tabular-nums text-primary">

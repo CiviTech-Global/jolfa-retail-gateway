@@ -36,9 +36,10 @@ export interface OrderDto {
   discountAmount: number
   /** The discount code applied, as it was when the order was placed. */
   discountCode: string | null
-  /** Admin-only: omitted from customer order responses. */
-  taxAmount?: number
-  taxLabel?: string | null
+  /** What was charged at the time, kept on the order. Zero means no tax. */
+  taxAmount: number
+  taxLabel: string | null
+  /** The rate. Admin-only: omitted from customer order responses. */
   taxBasisPoints?: number
   /** Packaging and پس‌کرایه, as charged and named at the time. Null label means not charged. */
   packagingFee: number
